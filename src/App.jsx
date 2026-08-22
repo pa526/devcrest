@@ -15,7 +15,7 @@ export default function App() {
     <Route path="/choose-path" element={<ChoosePathPage />} />
     <Route path="/create-project" element={<CreateProjectPage />} />
     <Route path="/team-recommendations" element={<TeamRecommendationsPage />} />
-    <Route path="/team-details" element={<TeamDetailsPage />} />
+    <Route path="/team/:teamId" element={<TeamDetailsPage />} />
     <Route path="/candidate-reason" element={<CandidateReasonPage />} />
     <Route path="/find-teams" element={<FindTeamsPage />} />
     <Route path="*" element={<Navigate to="/" replace />} />
