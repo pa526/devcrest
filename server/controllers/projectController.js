@@ -37,6 +37,25 @@ const compatibilitySchema = {
   },
   required: ["candidates"],
 };
+const rejectionSchema = {
+  type: "OBJECT",
+  properties: {
+    reason: { type: "STRING" },
+    factors: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          factor: { type: "STRING" },
+          impact: { type: "STRING" },
+          explanation: { type: "STRING" },
+        },
+        required: ["factor", "impact", "explanation"],
+      },
+    },
+  },
+  required: ["reason", "factors"],
+};
 const error = (res, status, message, field) =>
   res
     .status(status)
@@ -119,7 +138,7 @@ exports.generate = async (req, res, next) => {
         400,
         "No participant profiles are available for team generation.",
       );
-    const candidates = profiles.map((p) => ({
+    const candidates = profiles.filter((p) => p.userId).map((p) => ({
       userId: p.userId.id,
       name: p.userId.name,
       skills: p.skills,
@@ -133,23 +152,26 @@ exports.generate = async (req, res, next) => {
       compatibilitySchema,
     );
     const byId = new Map(scored.candidates.map((x) => [x.userId, x]));
-    const selected = candidates
+    const rankedCandidates = candidates
       .map((c) => ({
         ...c,
         ...byId.get(c.userId),
         score: Number(byId.get(c.userId)?.score) || 0,
       }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, project.analysis.suggestedTeamSize);
-    const members = selected.map((c) => ({
+      .sort((a, b) => b.score - a.score);
+    const teamSize = Math.min(project.analysis.suggestedTeamSize, rankedCandidates.length);
+    const toMembers = (selection) => selection.map((c) => ({
       userId: c.userId,
       name: c.name,
       role: c.role || c.preferredRoles?.[0] || "contributor",
       skills: c.skills.map((s) => s.name),
       matchScore: Math.min(100, c.score),
     }));
-    const score = Math.round(
-      members.reduce((sum, m) => sum + m.matchScore, 0) / members.length,
+    const scoreFor = (members) => Math.round(
+      members.reduce((sum, member) => sum + member.matchScore, 0) / members.length,
+    );
+    const gapsFor = (members) => (project.analysis.requiredRoles || []).filter((requiredRole) =>
+      !members.some((member) => member.role.toLowerCase().includes(requiredRole.toLowerCase())),
     );
     await Team.deleteMany({ projectId: project.id });
     const count = Math.min(Math.max(Number(req.body.numberOfTeams) || 3, 1), 3);
@@ -157,8 +179,12 @@ exports.generate = async (req, res, next) => {
     const teams = await Promise.all(
       names
         .slice(0, count)
-        .map((name, index) =>
-          Team.create({
+        .map((name, index) => {
+          const start = rankedCandidates.length > teamSize ? index % rankedCandidates.length : 0;
+          const selection = [...rankedCandidates.slice(start), ...rankedCandidates.slice(0, start)].slice(0, teamSize);
+          const members = toMembers(selection);
+          const score = scoreFor(members);
+          return Team.create({
             name,
             projectId: project.id,
             overallFit: Math.max(50, score - index * 5),
@@ -169,10 +195,10 @@ exports.generate = async (req, res, next) => {
               goalAlignment: Math.max(50, score - index * 2),
               workingStyle: Math.max(50, score - index * 3),
             },
-            members: index === 0 ? members : [],
-            skillGaps: index === 0 ? [] : ["DevOps"],
-          }),
-        ),
+            members,
+            skillGaps: gapsFor(members),
+          });
+        }),
     );
     res.json({
       success: true,
@@ -191,12 +217,26 @@ exports.generate = async (req, res, next) => {
   }
 };
 
-exports.reject = async (req, res) =>
-  res.json({
-    success: true,
-    candidate: { id: req.body.candidateId, name: "Candidate" },
-    explanation: {
-      reason: "The selected team has stronger role coverage.",
-      factors: [],
-    },
-  });
+exports.reject = async (req, res, next) => {
+  try {
+    const project = await Project.findOne({ _id: req.params.id, createdBy: req.user.id });
+    if (!project) return error(res, 404, "Project not found.");
+    const [team, candidate] = await Promise.all([
+      req.body.teamId ? Team.findOne({ _id: req.body.teamId, projectId: project.id }) : null,
+      Profile.findOne({ userId: req.body.candidateId }).populate("userId", "name"),
+    ]);
+    if (!team) return error(res, 404, "Team not found.");
+    if (!candidate?.userId) return error(res, 404, "Candidate profile not found.");
+    const explanation = await generateJson(
+      `You are TeamForge's explainability assistant. Explain why this candidate is a weaker fit for this team than its current composition. Use only supplied data. Be respectful, concise and factual.\nProject: ${JSON.stringify({ name: project.name, analysis: project.analysis })}\nTeam: ${JSON.stringify({ members: team.members, skillGaps: team.skillGaps, scoreBreakdown: team.scoreBreakdown })}\nCandidate: ${JSON.stringify({ name: candidate.userId.name, skills: candidate.skills, preferredRoles: candidate.preferredRoles, availability: candidate.availability, workingStyle: candidate.workingStyle, interests: candidate.interests })}`,
+      rejectionSchema,
+    );
+    res.json({
+      success: true,
+      candidate: { id: candidate.userId.id, name: candidate.userId.name },
+      explanation,
+    });
+  } catch (e) {
+    next(e);
+  }
+};

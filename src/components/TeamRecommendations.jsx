@@ -1,36 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { getCreateTeamRecommendations } from '../services/teamService'
+import { generateTeams, getGeneratedTeams } from '../services/teamService'
 import { Avatar, Brand, Pill } from './UI'
 
-const requiredRoles = ['Backend', 'Frontend', 'AI / LLM', 'UI/UX']
-
+const label = value => value.replace(/([A-Z])/g, ' $1').replace(/^./, x => x.toUpperCase())
 export default function TeamRecommendations() {
-  const teams = getCreateTeamRecommendations()
-  const [selectedTeamId, setSelectedTeamId] = useState(teams[0].teamId)
-  const selectedTeam = teams.find((team) => team.teamId === selectedTeamId)
-  const primaryEvidence = selectedTeam.scoreBreakdown.slice(0, 3)
-
-  return <div className="screen">
-    <header className="simple-header"><Brand /></header>
-    <main className="recommendations-page">
-      <header className="recommendation-intro"><p className="section-kicker">Team recommendation</p><h1>Build the team your project needs.</h1><p>AI Resume Analyzer · project requirements matched to complementary roles and availability.</p></header>
-      <section className="requirements-strip"><div><p className="section-kicker">Project requirements</p><h2>Core role coverage</h2></div><div className="coverage-checks">{requiredRoles.map((role) => <span key={role}>✓ {role}</span>)}</div></section>
-      <section className="featured-team">
-        <header className="featured-team-head"><div><p className="section-kicker">Recommended team</p><h2>{selectedTeam.teamName}</h2><p>{selectedTeam.project}</p></div><div className="overall-fit"><span>Team fit</span><strong>{selectedTeam.overallFit}%</strong></div></header>
-        <div className="featured-team-body">
-          <section><h3>Team composition</h3><div className="member-list">{selectedTeam.members.map((member) => <Member key={member.name} {...member} showSkills={false} />)}</div></section>
-          <section className="coverage-evidence"><h3>Coverage</h3>{primaryEvidence.map(([label, score]) => <div key={label}><span>{label}</span><b>{score}%</b></div>)}<div className="skill-gap"><span>Skill gap</span><b>⚠ {selectedTeam.skillGaps.join(', ')}</b></div></section>
-        </div>
-        <section className="team-reason"><h3>Why this team</h3><p>{selectedTeam.explanation}</p></section>
-        <Link className="details-link" to={`/team/${selectedTeam.teamId}`}>Review team details <ChevronRight size={14} /></Link>
-      </section>
-      <section className="alternatives"><div><p className="section-kicker">Compare options</p><h2>Other team compositions</h2></div><div className="alternative-grid">{teams.filter((team) => team.teamId !== selectedTeamId).map((team) => <button type="button" className="alternative-team" onClick={() => setSelectedTeamId(team.teamId)} key={team.teamId}><div><strong>{team.teamName}</strong><span>{team.overallFit}% fit</span></div><p>{team.members[0].role} and {team.members[1].role} coverage; needs {team.skillGaps[0]}.</p><small>Compare this team</small></button>)}</div></section>
-    </main>
-  </div>
+  const [teams, setTeams] = useState(getGeneratedTeams()); const [selectedTeamId, setSelectedTeamId] = useState(getGeneratedTeams()[0]?.id); const [error, setError] = useState('')
+  useEffect(() => { if (teams.length) return; generateTeams().then(result => { setTeams(result); setSelectedTeamId(result[0]?.id) }).catch(e => setError(e.message)) }, [teams.length])
+  const selectedTeam = teams.find(team => team.id === selectedTeamId)
+  if (error) return <div className="screen"><header className="simple-header"><Brand /></header><main className="recommendations-page"><p role="alert">{error}</p></main></div>
+  if (!selectedTeam) return <div className="screen"><header className="simple-header"><Brand /></header><main className="recommendations-page"><p>Generating your live team recommendations…</p></main></div>
+  const evidence = Object.entries(selectedTeam.scoreBreakdown || {})
+  return <div className="screen"><header className="simple-header"><Brand /></header><main className="recommendations-page"><header className="recommendation-intro"><p className="section-kicker">Team recommendation</p><h1>Build the team your project needs.</h1><p>Live recommendations generated from your project requirements and saved profiles.</p></header><section className="featured-team"><header className="featured-team-head"><div><p className="section-kicker">Recommended team</p><h2>{selectedTeam.name}</h2><p>AI-generated team composition</p></div><div className="overall-fit"><span>Team fit</span><strong>{selectedTeam.overallFit}%</strong></div></header><div className="featured-team-body"><section><h3>Team composition</h3><div className="member-list">{selectedTeam.members.map(member => <Member key={member.userId} {...member} showSkills={false} />)}</div></section><section className="coverage-evidence"><h3>Coverage</h3>{evidence.slice(0, 3).map(([name, score]) => <div key={name}><span>{label(name)}</span><b>{score}%</b></div>)}<div className="skill-gap"><span>Skill gap</span><b>{selectedTeam.skillGaps.length ? `⚠ ${selectedTeam.skillGaps.join(', ')}` : 'No critical gaps identified'}</b></div></section></div><Link className="details-link" to={`/team/${selectedTeam.id}`}>Review team details <ChevronRight size={14} /></Link></section><section className="alternatives"><div><p className="section-kicker">Compare options</p><h2>Other team compositions</h2></div><div className="alternative-grid">{teams.filter(team => team.id !== selectedTeamId).map(team => <button type="button" className="alternative-team" onClick={() => setSelectedTeamId(team.id)} key={team.id}><div><strong>{team.name}</strong><span>{team.overallFit}% fit</span></div><p>{team.skillGaps.length ? `Needs ${team.skillGaps.join(', ')}.` : 'Balanced role coverage.'}</p><small>Compare this team</small></button>)}</div></section></main></div>
 }
-
-export function Member({ name, role, skills, showSkills = true }) {
-  return <div className="member"><Avatar name={name} /><div><b>{name}</b><small>{role}</small>{showSkills && <div>{skills.map((skill) => <Pill key={skill}>{skill}</Pill>)}</div>}</div></div>
-}
+export function Member({ name, role, skills = [], showSkills = true }) { return <div className="member"><Avatar name={name || 'Member'} /><div><b>{name || 'Team member'}</b><small>{role}</small>{showSkills && <div>{skills.map(skill => <Pill key={skill}>{skill}</Pill>)}</div>}</div></div> }
