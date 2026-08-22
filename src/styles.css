@@ -254,6 +254,16 @@ h2, h3, p { margin-top: 0; }
 .choices .chosen { border-color: #7150d5; background: #f7f4ff; color: #4e2bb6; font-weight: 700; }
 .profile-card footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin-top: clamp(1.5rem, 3vw, 2rem); padding-top: 1rem; border-top: 1px solid #e6e1ea; }
 
+/* Authentication */
+.auth-card { width: min(100% - 2rem, 29rem); margin: clamp(3rem, 10vw, 6rem) auto; padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid #e6e1ea; border-radius: .65rem; background: #fff; box-shadow: 0 1rem 3rem rgba(54, 38, 85, .07); }
+.auth-card h1 { margin: 0; font: 800 clamp(1.55rem, 3vw, 2rem) / 1.15 "Plus Jakarta Sans", sans-serif; letter-spacing: -.05em; }
+.auth-card .intro { margin-bottom: 1.25rem; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: .75rem; border: 1px solid #e1dce9; border-radius: .38rem; overflow: hidden; }
+.auth-tabs button, .auth-footer button { border: 0; background: transparent; color: #5934ca; font: inherit; font-weight: 700; cursor: pointer; }
+.auth-tabs button { min-height: 2.35rem; color: #6d6678; }
+.auth-tabs .active { background: #f2eeff; color: #502cb7; }
+.auth-footer { margin: 1rem 0; color: #706a7b; font-size: .86rem; }
+
 /* Landing */
 .landing { padding: 0 clamp(1rem, 3vw, 2rem); }
 .landing main { width: min(100%, 70rem); margin-inline: auto; }

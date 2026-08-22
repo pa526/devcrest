@@ -2,16 +2,14 @@ const mongoose = require('mongoose')
 
 async function connectDB() {
   if (!process.env.MONGODB_URI) {
-    console.warn('MONGODB_URI is not set. API is running without database access.')
-    return
+    throw new Error('MONGODB_URI is not set in server/.env.')
   }
 
-  try {
-    await mongoose.connect(process.env.MONGODB_URI)
-    console.log('MongoDB connected')
-  } catch (error) {
-    console.error(`MongoDB connection error: ${error.message}`)
-  }
+  mongoose.set('bufferCommands', false)
+  await mongoose.connect(process.env.MONGODB_URI, {
+    serverSelectionTimeoutMS: 10000,
+  })
+  console.log('MongoDB connected')
 }
 
 module.exports = connectDB

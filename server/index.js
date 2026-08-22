@@ -8,7 +8,6 @@ const connectDB = require('./config/db')
 const app = express()
 const port = process.env.PORT || 6000
 
-connectDB()
 app.use(cors())
 app.use(express.json())
 
@@ -30,14 +29,24 @@ app.use((error, _req, res, _next) => {
   res.status(status).json({ success: false, error: { code, message } })
 })
 
-const server = app.listen(port, () => console.log(`API listening on http://localhost:${port}`))
-
-server.on('error', (error) => {
-  if (error.code === 'EADDRINUSE') {
-    console.error(`Port ${port} is already in use. Stop the other API process or set PORT to an available port in server/.env.`)
-  } else {
-    console.error(`Unable to start API: ${error.message}`)
+async function start() {
+  try {
+    await connectDB()
+    const server = app.listen(port, () => console.log(`API listening on http://localhost:${port}`))
+    server.on('error', (error) => {
+      if (error.code === 'EADDRINUSE') {
+        console.error(`Port ${port} is already in use. Stop the other API process or set PORT to an available port in server/.env.`)
+      } else {
+        console.error(`Unable to start API: ${error.message}`)
+      }
+      process.exit(1)
+    })
+  } catch (error) {
+    console.error(`MongoDB connection failed: ${error.message}`)
+    console.error('Profile data cannot be saved until MongoDB is connected. For MongoDB Atlas, confirm your connection string, database user, and Network Access IP allowlist.')
+    process.exit(1)
   }
-  process.exit(1)
-})
+}
+
+start()
 

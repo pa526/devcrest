@@ -13,14 +13,14 @@ const members = [['Backend', 'Hitesh'], ['Frontend', 'Parth'], ['AI / LLM', 'Rah
 
 export default function Landing() {
   return <div className="landing">
-    <header className="landing-header"><Brand /><Button to="/profile-setup">Get started</Button></header>
+    <header className="landing-header"><Brand /><Button to="/auth">Get started</Button></header>
     <main>
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow">Hackathon team formation</p>
           <h1>Build the <em>right team</em> for your project.</h1>
           <p>Turn a project brief into a team with complementary roles, useful skills, and time to collaborate.</p>
-          <div className="actions"><Button to="/profile-setup">Build your team</Button></div>
+          <div className="actions"><Button to="/auth">Build your team</Button></div>
         </div>
         <ProductPreview />
       </section>

@@ -7,10 +7,12 @@ import TeamDetailsPage from './pages/TeamDetailsPage'
 import CandidateReasonPage from './pages/CandidateReasonPage'
 import ChoosePathPage from './pages/ChoosePathPage'
 import FindTeamsPage from './pages/FindTeamsPage'
+import AuthPage from './pages/AuthPage'
 
 export default function App() {
   return <Routes>
     <Route path="/" element={<LandingPage />} />
+    <Route path="/auth" element={<AuthPage />} />
     <Route path="/profile-setup" element={<ProfileSetupPage />} />
     <Route path="/choose-path" element={<ChoosePathPage />} />
     <Route path="/create-project" element={<CreateProjectPage />} />
