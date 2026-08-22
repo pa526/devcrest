@@ -1,20 +1,37 @@
 const mongoose = require("mongoose");
-const { Schema } = mongoose;
-
-const teamSchema = new Schema(
+const memberSchema = new mongoose.Schema(
   {
-    projectId: { type: Schema.Types.ObjectId, ref: "Project", required: true },
-    members: [{ type: Schema.Types.ObjectId, ref: "User", required: true }],
-    score: { type: Number, required: true, min: 0, max: 100 },
-    scoreBreakdown: {
-      skillMatch: { type: Number, default: 0 },
-      roleCoverage: { type: Number, default: 0 },
-      availabilityMatch: { type: Number, default: 0 },
+    userId: String,
+    name: String,
+    role: String,
+    skills: [String],
+    matchScore: Number,
+  },
+  { _id: false },
+);
+const teamSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    projectId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Project",
+      required: true,
     },
-    skillGaps: [{ type: String }],
-    explanation: { type: String }, // AI or algorithmic breakdown of why this team was assembled
+    overallFit: Number,
+    scoreBreakdown: {
+      roleCoverage: Number,
+      skillCoverage: Number,
+      availability: Number,
+      goalAlignment: Number,
+      workingStyle: Number,
+    },
+    members: [memberSchema],
+    skillGaps: [String],
+    explanation: mongoose.Schema.Types.Mixed,
+    joinRequests: [
+      { userId: String, status: { type: String, default: "pending" } },
+    ],
   },
   { timestamps: true },
 );
-
-module.exports = mongoose.model('Team', teamSchema);
+module.exports = mongoose.model("Team", teamSchema);
