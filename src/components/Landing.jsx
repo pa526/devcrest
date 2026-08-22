@@ -1,5 +1,40 @@
-import { ArrowRight, BarChart3, BrainCircuit, Clock3, Code2, Puzzle, Sparkles, UsersRound } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowDown, Check } from 'lucide-react'
 import { Brand, Button } from './UI'
-const features = [[BrainCircuit, 'Project-Aware Matching', 'AI understands your project requirements and finds the perfect fit.'], [Puzzle, 'Complementary Skills', 'Build teams with balanced skills and no capability overlap.'], [Clock3, 'Availability-Aware', 'Match with teammates who are available when you are.'], [BarChart3, 'Explainable Results', 'Get clear explanations for why each team is recommended.']]
-export default function Landing() { return <div className="landing"><header className="landing-header"><Brand /><nav><a href="#features">Features</a><a href="#how">How It Works</a><a href="#about">About</a></nav><Button secondary>Log In</Button><Button to="/profile-setup">Sign Up</Button></header><main><section className="hero"><div><span className="eyebrow"><Sparkles size={12} />AI-Powered Team Formation</span><h1>Build the <em>Right Team</em><br />for Your <em>Project</em></h1><p>TeamForge analyzes skills, roles, availability and goals to create balanced teams that win hackathons.</p><div className="actions"><Button to="/profile-setup">Get Started Free</Button><Button secondary to="/create-project">See How It Works</Button></div></div><div className="hero-art"><i className="orbit one"/><i className="orbit two"/><span className="art-person left"><Code2 /></span><span className="art-core"><UsersRound /></span><span className="art-person right"><BrainCircuit /></span></div></section><section className="feature-grid" id="features">{features.map(([Icon, title, body]) => <article key={title}><span className="feature-icon"><Icon size={17}/></span><h3>{title}</h3><p>{body}</p></article>)}</section><section className="stats">{[['10K+','Students'],['2K+','Teams Formed'],['500+','Hackathons'],['95%','Success Rate']].map(([value,label]) => <div key={label}><b>{value}</b><small>{label}</small></div>)}</section></main></div> }
+
+const capabilities = [
+  ['Project-aware matching', 'Start with the work you want to build.'],
+  ['Complementary skills', 'Cover the roles a project actually needs.'],
+  ['Availability-aware', 'Find teammates who can work together.'],
+  ['Explainable recommendations', 'See the evidence behind every team.'],
+]
+
+const requirements = ['Backend', 'Frontend', 'AI / LLM', 'UI/UX']
+const members = [['Backend', 'Hitesh'], ['Frontend', 'Parth'], ['AI / LLM', 'Rahul'], ['UI/UX', 'Priya']]
+
+export default function Landing() {
+  return <div className="landing">
+    <header className="landing-header"><Brand /><Button to="/profile-setup">Get started</Button></header>
+    <main>
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">Hackathon team formation</p>
+          <h1>Build the <em>right team</em> for your project.</h1>
+          <p>Turn a project brief into a team with complementary roles, useful skills, and time to collaborate.</p>
+          <div className="actions"><Button to="/profile-setup">Build your team</Button></div>
+        </div>
+        <ProductPreview />
+      </section>
+      <section className="capabilities" aria-label="What TeamForge considers">
+        {capabilities.map(([title, description]) => <article key={title}><Check size={16} /><div><h2>{title}</h2><p>{description}</p></div></article>)}
+      </section>
+    </main>
+  </div>
+}
+
+function ProductPreview() {
+  return <aside className="product-preview" aria-label="TeamForge product preview">
+    <section className="preview-project"><span>Project</span><strong>AI Resume Analyzer</strong><div className="preview-requirements">{requirements.map((role) => <small key={role}>{role}</small>)}</div></section>
+    <ArrowDown className="preview-arrow" size={18} />
+    <section className="preview-team"><div className="preview-label"><span>Recommended team</span><b>92% fit</b></div>{members.map(([role, member]) => <div className="preview-member" key={role}><span>{role}</span><strong>{member}</strong></div>)}</section>
+  </aside>
+}
