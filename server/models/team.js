@@ -29,7 +29,7 @@ const teamSchema = new mongoose.Schema(
     skillGaps: [String],
     explanation: mongoose.Schema.Types.Mixed,
     joinRequests: [
-      { userId: String, status: { type: String, default: "pending" } },
+      { userId: String, status: { type: String, default: "pending" }, compatibility: { matchScore: Number, recommendation: String, rationale: String } },
     ],
   },
   { timestamps: true },
